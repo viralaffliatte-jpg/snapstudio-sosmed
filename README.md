@@ -46,3 +46,16 @@ For full serverless testing of `/api/token` and `/api/resolve` locally, use `net
 | `SNAPSTUDIO_TOKEN_SECRET` | Functions (secret) | HMAC-SHA256 signing secret for `/api/token` |
 | `EXTRACTOR_API_URL` | Functions (optional) | Cobalt-compatible or custom JSON extractor endpoint |
 | `EXTRACTOR_API_KEY` | Functions (optional) | API key sent to `EXTRACTOR_API_URL` |
+
+## Membership, Credits & Partner Programme (AVG Bot-Inspired)
+
+Modeled on REA findings from `https://avgbot.io/`:
+
+- **Pay-per-generation credits**: `1 credit = RM0.10` with **no monthly subscription** and automatic credit refund on export failure.
+- **Credit Packs (MYR)**: RM10 (`100 cr`), RM30 (`+30 bonus`), RM50 (`+75 bonus`, **Most Popular**), RM100 (`+200 bonus`), RM1,000 (`+300 bonus`).
+- **Annual VIP Pass**: Regular `RM99.00/year`, **50% off launch offer (`RM49.50`) for the first 120 members** tracked live in `public.vip_launch_config`. Lowers video export credit cost (standard is 20% higher) and boosts partner commission from **20% → 25%**.
+- **Partner / Affiliate Programme**: Unique referral links (`/?ref=CODE`) earn 20% (standard) or 25% (VIP) commission on every referral top-up.
+- **Bilingual EN / BM Toggle**: Switch English and Bahasa Melayu across the app header, hero, Video Studio, and Membership views.
+- **Pluggable Malaysian Payment Gateways**: `/api/checkout` and `/api/payment-webhook` support **ToyyibPay**, **Billplz**, **Stripe MY (Cards/FPX)**, and instant **Sandbox Test** mode.
+
+> **Before accepting live payments**: disable or restrict `public.sandbox_complete_order` and connect verified webhook settlement using `SUPABASE_SERVICE_ROLE_KEY` in Netlify Functions env vars.

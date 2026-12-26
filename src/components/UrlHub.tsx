@@ -24,8 +24,10 @@ import type {
   StudioSeed,
 } from '../types';
 import { saveResolvedLink } from '../lib/supabase';
+import { t, type Lang } from '../lib/i18n';
 
 interface UrlHubProps {
+  lang: Lang;
   extractorSettings: ExtractorSettings;
   onOpenSettings: () => void;
   onRemakeInStudio: (seed: StudioSeed) => void;
@@ -52,6 +54,7 @@ const FAQS = [
 ];
 
 export function UrlHub({
+  lang,
   extractorSettings,
   onOpenSettings,
   onRemakeInStudio,
@@ -202,17 +205,11 @@ export function UrlHub({
       {/* SnapTik-inspired Single-Focus Hero */}
       <section className="hero-section" aria-labelledby="hero-heading">
         <div className="hero-inner">
-          <p className="hero-eyebrow">
-            Tokenized URL Resolver + Multi-Platform Video Studio
-          </p>
+          <p className="hero-eyebrow">{t(lang, 'heroEyebrow')}</p>
           <h1 id="hero-heading" className="hero-title">
-            One link in. Every social format out.
+            {t(lang, 'heroTitle')}
           </h1>
-          <p className="hero-subtitle">
-            Paste any TikTok, Instagram, Facebook, YouTube, RedNote, or Shopee link to
-            inspect metadata, pull streams via your extractor API, or instantly remake it
-            into a safe-zone-ready video for all 6 platforms.
-          </p>
+          <p className="hero-subtitle">{t(lang, 'heroSubtitle')}</p>
 
           <form className="resolver-form" onSubmit={handleSubmit}>
             <div className="resolver-input-wrap">
@@ -247,19 +244,19 @@ export function UrlHub({
                 title="Paste from clipboard"
               >
                 <ClipboardPaste size={16} />
-                <span>Paste</span>
+                <span>{t(lang, 'pasteBtn')}</span>
               </button>
             </div>
             <button type="submit" className="btn-resolve" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 size={18} className="spin" />
-                  <span>Resolving…</span>
+                  <span>{t(lang, 'resolving')}</span>
                 </>
               ) : (
                 <>
                   <Sparkles size={18} />
-                  <span>Resolve</span>
+                  <span>{t(lang, 'resolveBtn')}</span>
                 </>
               )}
             </button>

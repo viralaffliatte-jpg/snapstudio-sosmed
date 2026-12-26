@@ -32,6 +32,14 @@ import {
   renderSlideFrame,
 } from '../lib/videoEngine';
 import { saveVideoProject } from '../lib/supabase';
+import {
+  calculateGenerationCost,
+  debitGenerationCredits,
+  isVipActive,
+  refundGenerationCredits,
+  type MemberProfile,
+} from '../lib/membership';
+import { t, type Lang } from '../lib/i18n';
 import type {
   AudioMode,
   PlatformId,
@@ -42,15 +50,23 @@ import type {
 } from '../types';
 
 interface VideoStudioProps {
+  lang: Lang;
+  profile: MemberProfile | null;
   seed: StudioSeed | null;
   loadedProject: VideoProjectRow | null;
   onProjectSaved: () => void;
+  onCreditsChanged: () => void;
+  onOpenMembership: () => void;
 }
 
 export function VideoStudio({
+  lang,
+  profile,
   seed,
   loadedProject,
   onProjectSaved,
+  onCreditsChanged,
+  onOpenMembership,
 }: VideoStudioProps) {
   const [projectId, setProjectId] = useState<number | undefined>(undefined);
   const [projectTitle, setProjectTitle] = useState('Multi-Platform Promo Reel');
@@ -88,6 +104,11 @@ export function VideoStudio({
   const captionKit = useMemo(
     () => generateCaptionKit(projectTitle, slides, targetPlatforms),
     [projectTitle, slides, targetPlatforms]
+  );
+  const vip = isVipActive(profile);
+  const cost = useMemo(
+    () => calculateGenerationCost(preset, slides.length, audioMode, vip),
+    [preset, slides.length, audioMode, vip]
   );
 
   // Hydrate from URL Hub "Remake in Studio" seed
@@ -282,7 +303,27 @@ export function VideoStudio({
     setExporting(true);
     setExportProgress(0);
     setExportMessage(null);
+    let debitTxId: number | undefined;
+
     try {
+      if (profile) {
+        if (profile.credits_balance < cost.activeCost) {
+          setExportMessage(t(lang, 'insufficientCredits'));
+          setExporting(false);
+          onOpenMembership();
+          return;
+        }
+        const debit = await debitGenerationCredits(
+          cost.activeCost,
+          `Export: ${projectTitle.slice(0, 80)} (${preset.label})`
+        );
+        if (!debit.ok) {
+          throw new Error(debit.error || t(lang, 'insufficientCredits'));
+        }
+        debitTxId = debit.transactionId;
+        onCreditsChanged();
+      }
+
       const { blob, extension } = await exportSlideshowVideo({
         slides,
         preset,
@@ -303,9 +344,18 @@ export function VideoStudio({
       a.remove();
       setTimeout(() => URL.revokeObjectURL(downloadUrl), 4000);
       const mb = (blob.size / (1024 * 1024)).toFixed(2);
-      setExportMessage(`Exported ${extension.toUpperCase()} (${mb} MB) · ${preset.exportWidth}×${preset.exportHeight}`);
+      const costNote = profile ? ` · -${cost.activeCost} ${t(lang, 'credits')}` : '';
+      setExportMessage(`Exported ${extension.toUpperCase()} (${mb} MB) · ${preset.exportWidth}×${preset.exportHeight}${costNote}`);
     } catch (err) {
-      setExportMessage(err instanceof Error ? err.message : 'Export failed.');
+      if (debitTxId) {
+        await refundGenerationCredits(debitTxId, 'Automatic refund: export failed');
+        onCreditsChanged();
+        setExportMessage(
+          `${err instanceof Error ? err.message : 'Export failed.'} — ${t(lang, 'autoRefundNote')}`
+        );
+      } else {
+        setExportMessage(err instanceof Error ? err.message : 'Export failed.');
+      }
     } finally {
       setExporting(false);
     }
@@ -360,7 +410,9 @@ export function VideoStudio({
             aria-label="Project title"
           />
           <span className="meta-mono">
-            {preset.aspectRatio} · {preset.width}×{preset.height} · {totalDurationSec}s
+            {preset.aspectRatio} · {preset.width}×{preset.height} · {totalDurationSec}s ·{' '}
+            {t(lang, 'exportCostLabel')}: {cost.activeCost} {t(lang, 'credits')}
+            {!vip && ` (VIP: ${cost.vipCost})`}
           </span>
         </div>
         <div className="studio-toolbar-actions">
